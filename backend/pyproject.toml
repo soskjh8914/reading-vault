@@ -2,9 +2,8 @@
 name = "backend"
 version = "0.1.0"
 description = "Add your description here"
-readme = "README.md"
 authors = [
-    { name = "kjh", email = "jhkim91@eseict.com" }
+    { name = "kjh", email = "soskjh5382@naver.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [
