@@ -362,3 +362,24 @@ body {
 @media (max-width: 520px) {
   .search-row { flex-wrap: wrap; }
 }
+
+/* ── 첫 로딩 스피너 ── */
+.loading {
+  text-align: center;
+  padding: 48px 0;
+  color: var(--ink-soft);
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 14px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);   /* 한 부분만 색이 달라서 도는 것처럼 보임 */
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;   /* 계속 회전 */
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

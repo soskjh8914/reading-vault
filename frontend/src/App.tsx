@@ -2,7 +2,7 @@
 //
 // [하는 일]
 // 1. URL 담기 (POST /links)
-// 2. 목록 보기 (GET /links)
+// 2. 목록 보기 (GET /links) — 첫 로딩 중엔 스피너 표시
 // 3. 삭제 (DELETE /links/{id})
 // 4. 태그 필터 — 태그 클릭 시 그 태그 링크만 (프론트에서 거름)
 // 5. 검색 (GET /links/search?q=) — 제목·요약에서 DB가 찾음
@@ -30,9 +30,13 @@ export default function App() {
   const [error, setError] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
+  // 첫 데이터를 불러오는 중인지. true인 동안엔 "비었어요" 대신 스피너를 보여준다.
+  // (데이터를 받아오기 전 순간적으로 "비었어요"가 깜빡이는 것을 막는다)
+  const [initialLoading, setInitialLoading] = useState(true);
+
   // ── 검색 상태 ──
-  const [query, setQuery] = useState("");          // 검색 입력값
-  const [searching, setSearching] = useState(false); // 검색 결과를 보는 중인지
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
 
   // ── 챗봇 상태 ──
   const [question, setQuestion] = useState("");
@@ -45,9 +49,11 @@ export default function App() {
       const res = await fetch(`${API}/links`);
       const data = await res.json();
       setLinks(data);
-      setSearching(false);   // 전체를 불러왔으니 검색 상태 해제
+      setSearching(false);
     } catch {
       setError("서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인하세요.");
+    } finally {
+      setInitialLoading(false);   // 성공이든 실패든 첫 로딩은 끝
     }
   }
 
@@ -226,7 +232,13 @@ export default function App() {
 
         {/* 링크 카드 */}
         <main className="shelf">
-          {shown.length === 0 && !error ? (
+          {initialLoading ? (
+              /* 첫 로딩 중: 스피너 (아직 데이터를 모르니 '비었어요'를 띄우지 않는다) */
+              <div className="loading">
+                <div className="spinner"></div>
+                <p>서랍을 여는 중…</p>
+              </div>
+          ) : shown.length === 0 && !error ? (
               <p className="empty">
                 {searching
                     ? "검색 결과가 없어요."
