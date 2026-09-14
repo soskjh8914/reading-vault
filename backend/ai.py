@@ -76,3 +76,49 @@ def process_url(url: str) -> dict:
     text = fetch_text(url)   # 1. 웹페이지 본문 가져오기
     data = summarize(text)   # 2. AI로 제목·요약·핵심포인트·한줄평·태그 생성
     return data
+
+def ask_links(question: str, links: list[dict]) -> str:
+    """저장된 링크들을 근거로 질문에 답한다.
+    links: db.get_links()가 준 링크 목록 (각 링크는 title/summary/tags 등을 가진 딕셔너리).
+    이 함수는 저장하지 않고, 이미 있는 링크를 '읽어서' AI에게 넘겨 답만 받는다."""
+
+    # 저장된 게 하나도 없으면 AI 부를 것도 없이 바로 안내.
+    if not links:
+        return "아직 담아둔 링크가 없어요. 먼저 링크를 담아보세요."
+
+    # ── 링크들을 AI가 읽기 좋은 텍스트로 정리 ──
+    # 각 링크의 제목·요약·태그를 한 덩어리로 만든다. 본문 전체는 너무 기니 요약만 쓴다.
+    # (id를 붙여두면 AI가 "몇 번 링크"처럼 가리킬 수도 있다)
+    context = ""
+    for link in links:
+        tags = ", ".join(link.get("tags") or [])
+        context += f"- 제목: {link['title']}\n"
+        context += f"  요약: {link['summary']}\n"
+        context += f"  태그: {tags}\n\n"
+
+    # ── 프롬프트 ──
+    # 핵심: "아래 목록 안에서만 답하고, 없으면 없다고 해라" — 지어내기 방지.
+    # (code-agent/doc-qa에서 한 '근거 기반 답변, 환각 방지'와 같은 원리)
+    prompt = f"""너는 사용자의 '읽을거리 보관함'을 도와주는 비서다.
+아래는 사용자가 저장해 둔 링크 목록(제목·요약·태그)이다.
+
+규칙:
+- 이 목록 안에서만 근거를 찾아 답한다. 목록에 없는 내용은 지어내지 말고
+  "그건 담아두지 않으셨어요"라고 답한다.
+- 답은 실제 대화하듯 자연스러운 한국어 문장으로 쓴다.
+- 관련된 링크가 있으면 그 링크의 '실제 제목'을 따옴표로 인용하며 설명한다.
+  (예: '네이버 메인 페이지 구조'라는 링크가 있어요.)
+- 양식 표시(<>, 대괄호 등)나 빈 자리표시자를 그대로 출력하지 마라.
+- 관련 링크가 여러 개면 간단히 묶어서 안내한다.
+
+[저장된 링크 목록]
+{context}
+[질문]
+{question}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=prompt,
+    )
+    return response.text.strip()

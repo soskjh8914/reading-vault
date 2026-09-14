@@ -34,6 +34,10 @@ def on_startup():
 class LinkRequest(BaseModel):
     url: str
 
+# 챗봇 질문 요청: {"question": "..."}
+class AskRequest(BaseModel):
+    question: str
+
 
 # ── API 1: 상태 확인용 ──
 @app.get("/")
@@ -96,3 +100,11 @@ def remove_link(link_id: int):
     if not ok:
         raise HTTPException(status_code=404, detail="그런 링크가 없어요.")
     return {"deleted": link_id}
+
+# ── API 5: 챗봇 — 내 링크들을 근거로 질문에 답 ──
+# 저장은 하지 않고, 저장된 링크를 '읽어서' AI에게 물어본다.
+@app.post("/ask")
+def ask(req: AskRequest):
+    links = db.get_links()                       # 저장된 링크 읽기(기존 함수 재사용)
+    answer = ai.ask_links(req.question, links)   # AI에게 물어보기
+    return {"answer": answer}
