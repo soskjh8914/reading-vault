@@ -1,0 +1,238 @@
+/* App.css — reading-vault
+   컨셉: '읽을거리를 모아두는 서랍/서가'. 잉크빛 남색 + 차분한 바탕,
+   하나의 입력창을 주인공으로. */
+
+:root {
+  --ink: #1c2434;          /* 짙은 잉크 남색 (제목/본문) */
+  --ink-soft: #55617a;     /* 옅은 잉크 (보조 텍스트) */
+  --paper: #f7f5f0;        /* 종이 바탕 */
+  --card: #ffffff;         /* 카드 바탕 */
+  --line: #e3ded3;         /* 경계선 */
+  --accent: #3a5a7a;       /* 강조 (버튼/링크) — 남색 계열 */
+  --tag-bg: #eef1f5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 64px 24px 96px;
+}
+
+/* ── 머리말 ── */
+.masthead {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 20px;
+  margin-bottom: 32px;
+}
+
+.wordmark {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+/* ── 입력창(주인공) ── */
+.composer {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.composer-input {
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.composer-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(58, 90, 122, 0.12);
+}
+
+.composer-btn {
+  padding: 14px 22px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.composer-btn:hover:not(:disabled) { background: #2f4a66; }
+.composer-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ── 알림/빈 상태 ── */
+.notice {
+  color: #9a3b3b;
+  font-size: 15px;
+  margin: 8px 0 0;
+}
+
+.empty {
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 48px 0;
+  font-size: 16px;
+}
+
+/* ── 태그 필터 안내 줄 ── */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: var(--tag-bg);
+  border-radius: 8px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.filter-clear {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── 카드 목록(서가) ── */
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-title {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.card-title:hover { color: var(--accent); text-decoration: underline; }
+
+.card-del {
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.card-del:hover { color: #9a3b3b; }
+
+.card-summary {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+/* ── 핵심 포인트 (목록) ── */
+.card-points {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.card-points li {
+  margin-bottom: 2px;
+}
+
+/* ── 한 줄 평 ── */
+.card-comment {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  background: var(--tag-bg);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-style: italic;
+}
+
+/* ── 태그 (클릭 가능한 버튼) ── */
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tag {
+  border: none;
+  cursor: pointer;
+  font-family: system-ui, sans-serif;
+  font-size: 12.5px;
+  color: var(--accent);
+  background: var(--tag-bg);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.tag:hover { background: #e2e7ee; }
+
+.tag-on {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ── 모바일 ── */
+@media (max-width: 520px) {
+  .page { padding: 40px 16px 64px; }
+  .wordmark { font-size: 32px; }
+  .composer { flex-direction: column; }
+}

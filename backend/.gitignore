@@ -1,0 +1,16 @@
+# 환경변수 (비밀번호·키)
+.env
+backend/.env
+
+# 파이썬
+__pycache__/
+.venv/
+backend/.venv/
+
+# 프론트엔드
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# 기타
+.idea/
