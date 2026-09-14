@@ -92,3 +92,29 @@ def url_exists(url: str) -> bool:
             cur.execute("SELECT COUNT(*) FROM links WHERE url = %s;", (url,))
             count = cur.fetchone()[0]
             return count > 0   # 1개 이상이면 이미 있는 것
+
+def search_links(keyword: str) -> list[dict]:
+    """제목이나 요약에 keyword가 들어간 링크를 최신순으로 찾는다."""
+    with psycopg.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            # ILIKE: 대소문자 구분 없는 LIKE (Postgres 기능). "postgres"로 쳐도 "Postgres" 찾음.
+            # %s 자리에 %keyword% 를 넣는다. %는 "앞뒤 아무 글자나"라는 와일드카드.
+            #   예: '%neon%' → neon이 어디든 들어간 것 다 매칭.
+            # title 또는(OR) summary 중 하나라도 매칭되면 찾는다.
+            pattern = f"%{keyword}%"
+            cur.execute(
+                "SELECT id, url, title, summary, tags, key_points, comment "
+                "FROM links "
+                "WHERE title ILIKE %s OR summary ILIKE %s "
+                "ORDER BY id DESC;",
+                (pattern, pattern),   # %s가 두 개라 pattern을 두 번 넘김
+            )
+            rows = cur.fetchall()
+
+    return [
+        {
+            "id": r[0], "url": r[1], "title": r[2], "summary": r[3],
+            "tags": r[4], "key_points": r[5], "comment": r[6],
+        }
+        for r in rows
+    ]

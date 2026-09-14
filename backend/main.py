@@ -108,3 +108,11 @@ def ask(req: AskRequest):
     links = db.get_links()                       # 저장된 링크 읽기(기존 함수 재사용)
     answer = ai.ask_links(req.question, links)   # AI에게 물어보기
     return {"answer": answer}
+
+# ── API 6: 링크 검색 ──
+# GET /links/search?q=검색어  →  제목·요약에 그 단어가 든 링크만 돌려준다.
+@app.get("/links/search")
+def search(q: str = ""):
+    if not q.strip():
+        return db.get_links()   # 검색어가 비면 전체 반환
+    return db.search_links(q.strip())

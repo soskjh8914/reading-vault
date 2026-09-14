@@ -1,17 +1,16 @@
 // App.tsx — reading-vault 메인 화면
 //
 // [하는 일]
-// 1. URL 담기 (POST /links) — AI가 요약·핵심포인트·태그 생성해 저장
-// 2. 목록 보기 (GET /links) — 카드로 표시
+// 1. URL 담기 (POST /links)
+// 2. 목록 보기 (GET /links)
 // 3. 삭제 (DELETE /links/{id})
-// 4. 태그 필터 — 태그 클릭 시 그 태그 링크만
-// 5. 챗봇 (POST /ask) — 내 서랍에 물어보면 AI가 저장된 링크 근거로 답
+// 4. 태그 필터 — 태그 클릭 시 그 태그 링크만 (프론트에서 거름)
+// 5. 검색 (GET /links/search?q=) — 제목·요약에서 DB가 찾음
+// 6. 챗봇 (POST /ask) — 저장된 링크 근거로 답
 
 import { useState, useEffect } from "react";
 import "./App.css";
 
-// 배포 시엔 빌드할 때 넣은 VITE_API_URL을 쓰고,
-// 로컬 개발 시엔 없으니까 기본값(로컬 백엔드)을 쓴다.
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 type Link = {
@@ -31,16 +30,22 @@ export default function App() {
   const [error, setError] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
-  // ── 챗봇 관련 상태 ──
-  const [question, setQuestion] = useState("");   // 질문 입력값
-  const [answer, setAnswer] = useState("");       // AI 답변
-  const [asking, setAsking] = useState(false);    // 답 기다리는 중
+  // ── 검색 상태 ──
+  const [query, setQuery] = useState("");          // 검색 입력값
+  const [searching, setSearching] = useState(false); // 검색 결과를 보는 중인지
 
+  // ── 챗봇 상태 ──
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [asking, setAsking] = useState(false);
+
+  // 전체 목록 불러오기
   async function loadLinks() {
     try {
       const res = await fetch(`${API}/links`);
       const data = await res.json();
       setLinks(data);
+      setSearching(false);   // 전체를 불러왔으니 검색 상태 해제
     } catch {
       setError("서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인하세요.");
     }
@@ -50,6 +55,7 @@ export default function App() {
     loadLinks();
   }, []);
 
+  // 링크 담기
   async function addLink() {
     const trimmed = url.trim();
     if (!trimmed) return;
@@ -76,22 +82,45 @@ export default function App() {
     }
   }
 
+  // 삭제
   async function removeLink(id: number) {
     if (!window.confirm("이 링크를 삭제할까요?")) return;
     try {
       const res = await fetch(`${API}/links/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      await loadLinks();
+      // 검색 중이면 검색 결과를, 아니면 전체를 새로고침
+      if (searching && query.trim()) {
+        await runSearch();
+      } else {
+        await loadLinks();
+      }
     } catch {
       setError("삭제하지 못했어요.");
     }
   }
 
-  // ── 챗봇: 서랍에 물어보기 ──
+  // ── 검색 실행 ──
+  async function runSearch() {
+    const q = query.trim();
+    if (!q) {
+      await loadLinks();   // 검색어 비면 전체로
+      return;
+    }
+    try {
+      setActiveTag(null);  // 검색하면 태그 필터는 해제
+      const res = await fetch(`${API}/links/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      setLinks(data);
+      setSearching(true);
+    } catch {
+      setError("검색에 실패했어요.");
+    }
+  }
+
+  // 챗봇
   async function askDrawer() {
     const q = question.trim();
     if (!q) return;
-
     setAsking(true);
     setAnswer("");
     try {
@@ -110,6 +139,7 @@ export default function App() {
     }
   }
 
+  // 태그 필터 (검색 결과에도 적용)
   const shown = activeTag
       ? links.filter((link) => link.tags?.includes(activeTag))
       : links;
@@ -138,7 +168,25 @@ export default function App() {
 
         {error && <p className="notice">{error}</p>}
 
-        {/* ── 챗봇: 서랍에 물어보기 ── */}
+        {/* 검색 */}
+        <div className="search-row">
+          <input
+              className="search-input"
+              type="text"
+              placeholder="🔍 제목·요약에서 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && runSearch()}
+          />
+          <button className="search-btn" onClick={runSearch}>검색</button>
+          {searching && (
+              <button className="search-clear" onClick={() => { setQuery(""); loadLinks(); }}>
+                전체
+              </button>
+          )}
+        </div>
+
+        {/* 챗봇 */}
         <div className="ask-box">
           <div className="ask-row">
             <input
@@ -153,7 +201,6 @@ export default function App() {
               {asking ? "찾는 중…" : "물어보기"}
             </button>
           </div>
-          {/* 답변이 있으면 표시 */}
           {answer && <div className="ask-answer">{answer}</div>}
         </div>
 
@@ -167,13 +214,25 @@ export default function App() {
             </div>
         )}
 
-        {/* 링크 카드 목록 */}
+        {/* 검색 결과 안내 */}
+        {searching && query.trim() && !activeTag && (
+            <div className="filter-bar">
+              <span>🔍 '{query.trim()}' 검색 결과 {shown.length}개</span>
+              <button className="filter-clear" onClick={() => { setQuery(""); loadLinks(); }}>
+                전체 보기
+              </button>
+            </div>
+        )}
+
+        {/* 링크 카드 */}
         <main className="shelf">
           {shown.length === 0 && !error ? (
               <p className="empty">
-                {activeTag
-                    ? `'${activeTag}' 태그가 달린 링크가 없어요.`
-                    : "아직 서랍이 비어 있어요. 첫 링크를 담아보세요."}
+                {searching
+                    ? "검색 결과가 없어요."
+                    : activeTag
+                        ? `'${activeTag}' 태그가 달린 링크가 없어요.`
+                        : "아직 서랍이 비어 있어요. 첫 링크를 담아보세요."}
               </p>
           ) : (
               shown.map((link) => (
