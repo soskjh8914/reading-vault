@@ -10,7 +10,9 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-const API = "http://127.0.0.1:8000";
+// 배포 시엔 빌드할 때 넣은 VITE_API_URL을 쓰고,
+// 로컬 개발 시엔 없으니까 기본값(로컬 백엔드)을 쓴다.
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 type Link = {
   id: number;
