@@ -122,3 +122,45 @@ def ask_links(question: str, links: list[dict]) -> str:
         contents=prompt,
     )
     return response.text.strip()
+
+def ask_links_stream(question: str, links: list[dict]):
+    """ask_links의 스트리밍 버전.
+    답을 통째로 return하지 않고, AI가 만드는 조각(chunk)을 하나씩 내보낸다(yield).
+    return이 아니라 yield라서, 이 함수는 '조각을 하나씩 주는 발전기(generator)'가 된다."""
+
+    if not links:
+        yield "아직 담아둔 링크가 없어요. 먼저 링크를 담아보세요."
+        return
+
+    # (ask_links와 동일하게) 링크들을 텍스트로 정리
+    context = ""
+    for link in links:
+        tags = ", ".join(link.get("tags") or [])
+        context += f"- 제목: {link['title']}\n  요약: {link['summary']}\n  태그: {tags}\n\n"
+
+    prompt = f"""너는 사용자의 '읽을거리 보관함'을 도와주는 비서다.
+아래는 사용자가 저장해 둔 링크 목록(제목·요약·태그)이다.
+
+규칙:
+- 이 목록 안에서만 근거를 찾아 답한다. 목록에 없는 내용은 지어내지 말고
+  "그건 담아두지 않으셨어요"라고 답한다.
+- 답은 자연스러운 한국어 문장으로 쓴다.
+- 관련된 링크가 있으면 그 링크의 실제 제목을 따옴표로 인용하며 설명한다.
+
+[저장된 링크 목록]
+{context}
+[질문]
+{question}
+"""
+
+    # ── 핵심: generate_content_stream ──
+    # 일반 generate_content는 답을 다 만들고 한 번에 주지만,
+    # generate_content_stream은 답을 만드는 대로 조각(chunk)을 계속 내보낸다.
+    stream = client.models.generate_content_stream(
+        model="gemini-3.5-flash-lite",
+        contents=prompt,
+    )
+    # 조각이 올 때마다 그 텍스트를 yield → 부르는 쪽으로 하나씩 흘려보냄
+    for chunk in stream:
+        if chunk.text:
+            yield chunk.text

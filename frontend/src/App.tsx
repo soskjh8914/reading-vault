@@ -130,14 +130,36 @@ export default function App() {
     setAsking(true);
     setAnswer("");
     try {
-      const res = await fetch(`${API}/ask`, {
+      // 스트리밍 엔드포인트 호출
+      const res = await fetch(`${API}/ask/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: q }),
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setAnswer(data.answer);
+      if (!res.ok || !res.body) throw new Error();
+
+      // res.body는 '읽기 스트림'. reader로 조각(chunk)을 하나씩 읽는다.
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();   // 받은 바이트를 글자로 변환
+      let acc = "";                        // 지금까지 이어붙인 답
+
+      // 스트림이 끝날 때까지 계속 조각을 읽는다.
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;   // 더 이상 조각 없으면 종료
+
+        // 받은 바이트 덩어리를 글자로 변환
+        const text = decoder.decode(value, { stream: true });
+
+        // 서버가 "data: 내용\n\n" 형식으로 보냈으니, 그 껍데기를 벗겨 내용만 추출.
+        // 한 번에 여러 조각이 올 수 있어 줄 단위로 처리한다.
+        for (const line of text.split("\n")) {
+          if (line.startsWith("data: ")) {
+            acc += line.slice(6);       // "data: " (6글자) 뒤가 실제 내용
+            setAnswer(acc);             // 받을 때마다 화면 갱신 → 타자 치듯 보임
+          }
+        }
+      }
     } catch {
       setAnswer("답을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {

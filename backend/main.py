@@ -5,6 +5,7 @@
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse   # ← 스트리밍용, 추가
 from pydantic import BaseModel
 
 import db   # 우리가 만든 db.py
@@ -116,3 +117,21 @@ def search(q: str = ""):
     if not q.strip():
         return db.get_links()   # 검색어가 비면 전체 반환
     return db.search_links(q.strip())
+
+
+
+# ── API 7: 챗봇 스트리밍 — 답을 조각조각 흘려보냄 (SSE) ──
+# /ask는 답을 한 번에 주지만, 이건 AI가 만드는 대로 조각을 계속 보낸다.
+@app.post("/ask/stream")
+def ask_stream(req: AskRequest):
+    links = db.get_links()
+
+    # 조각을 SSE 형식으로 감싸 하나씩 내보내는 제너레이터.
+    # SSE 규칙: 각 조각을 "data: 내용\n\n" 형식으로 보낸다(브라우저가 이 형식을 이해).
+    def event_generator():
+        for chunk in ai.ask_links_stream(req.question, links):
+            yield f"data: {chunk}\n\n"
+
+    # StreamingResponse: 제너레이터가 조각을 낼 때마다 바로 클라이언트로 흘려보낸다.
+    # media_type="text/event-stream" = "이건 SSE 스트림이야"라고 알림.
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
